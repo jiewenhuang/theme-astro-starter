@@ -1,4 +1,5 @@
 ---
+import { HaloBlock } from "@halo-sigs/astro-halo/components";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -14,7 +15,7 @@ import Layout from "../layouts/Layout.astro";
     </p>
   </div>
 
-  <th:block th:replace="~{fragments/post-list}"></th:block>
+  <HaloBlock th:replace="~{fragments/post-list}" />
 
   <div th:if="${posts.total == 0}" class="feed-empty">暂无文章。</div>
 

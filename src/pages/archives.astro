@@ -1,4 +1,5 @@
 ---
+import { HaloBlock } from "@halo-sigs/astro-halo/components";
 import Layout from "../layouts/Layout.astro";
 ---
 
@@ -8,8 +9,8 @@ import Layout from "../layouts/Layout.astro";
   </Fragment>
 
   <section class="archive-list" aria-label="Archive list">
-    <th:block th:each="archive : ${archives.items}">
-      <th:block th:each="month : ${archive.months}">
+    <HaloBlock th:each="archive : ${archives.items}">
+      <HaloBlock th:each="month : ${archive.months}">
         <div class="archive-group">
           <h2
             class="archive-group__year"
@@ -37,8 +38,8 @@ import Layout from "../layouts/Layout.astro";
             </li>
           </ul>
         </div>
-      </th:block>
-    </th:block>
+      </HaloBlock>
+    </HaloBlock>
 
     <div th:if="${archives.total == 0}" class="archive-empty">暂无文章。</div>
   </section>

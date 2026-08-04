@@ -1,6 +1,6 @@
 # Theme Astro Starter
 
-面向 [Halo](https://www.halo.run/) 的主题脚手架：以 **Astro** 作为预渲染框架，将组件与页面编译为干净的 HTML，交由 **Thymeleaf** 在运行时完成数据渲染。
+面向 [Halo](https://www.halo.run/) 的主题脚手架：以 **Astro 7.1** 作为预渲染框架，将组件与页面编译为 HTML，交由 **Thymeleaf** 在运行时完成数据渲染。仓库同时包含 workspace PoC 包 `@halo-sigs/astro-halo`，用于桥接 Halo 方言元素和开发期模板物化。
 
 官方主题开发指南：<https://docs.halo.run/developer-guide/theme/prepare>
 
@@ -26,10 +26,10 @@ Astro 的特点恰好弥补了这一短板：
 | 类别    | 说明                                                                                                                                              |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 运行时  | Halo 使用 **Thymeleaf** 渲染主题；模板变量与 Finder API 随 Halo 版本演进，请以[官方文档](https://docs.halo.run/developer-guide/theme/prepare)为准 |
-| 预渲染  | **Astro**，将 `src/` 下的页面与组件编译为 `templates/` 下的纯 HTML                                                                                |
+| 预渲染  | **Astro 7.1.6**，将 `src/` 下的页面与组件编译为 `templates/` 下的 HTML                                                                            |
 | UI 框架 | **Vue 3**（通过 `@astrojs/vue` 集成，用于编写 Island 组件）                                                                                       |
 | 语言    | TypeScript（Astro 组件 frontmatter 支持）                                                                                                         |
-| 包管理  | **pnpm**                                                                                                                                          |
+| 包管理  | **pnpm workspace**                                                                                                                                |
 
 ## 核心概念：Astro 编译期 vs Thymeleaf 运行期
 
@@ -53,6 +53,8 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 
 ```
 .
+├── packages/
+│   └── astro-halo/     # workspace PoC：Integration、方言组件和物化器
 ├── src/
 │   ├── pages/           # Astro 页面（编译为 templates/ 下的 HTML）
 │   │   ├── index.astro
@@ -67,16 +69,59 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 │   │   ├── ThemeSwitcher.vue  # Vue Island 示例
 │   │   └── ...
 │   └── styles/          # 全局样式
-├── public/              # 原样复制到 templates/：静态资源或纯 Thymeleaf 模板均可放此处
+├── public/              # 原样复制到 templates/；静态资源应放在 public/assets/
+│   ├── assets/          # 对应 Halo 规范要求的 templates/assets/
 │   └── fragments/       # 纯 Thymeleaf 片段示例（不经 Astro 编译，直接输出）
 ├── templates/           # Astro 构建产物（Halo 实际读取的模板目录）
 ├── theme.yaml           # 主题元数据（必填）
 ├── settings.yaml        # 控制台主题设置表单（可选）
+├── pnpm-workspace.yaml
 ├── astro.config.mjs
 └── package.json
 ```
 
-> **`templates/` 是构建产物**，不要直接在此目录手动修改；请修改 `src/` 后重新构建。
+> **`templates/` 是生成目录**，不要直接修改。`pnpm dev` 写入带开发标记和 Vite URL 的模板；发布前必须执行 `pnpm build` 覆盖为正式产物。
+
+## Halo 方言元素
+
+普通 `th:*` 属性仍然直接写在 HTML/Astro 元素上；带冒号的元素通过 Integration 组件生成，规避 Astro 7.1 对 `<th:block>`、`<halo:comment>` 等源码语法的解析问题：
+
+```astro
+---
+import {
+  HaloBlock,
+  HaloComment,
+  HaloFooter,
+} from "@halo-sigs/astro-halo/components";
+---
+
+<HaloBlock th:if="${posts.total > 0}">
+  <article th:each="post : ${posts.items}">
+    <h2 th:text="${post.spec.title}"></h2>
+  </article>
+</HaloBlock>
+
+<HaloBlock th:if="${haloCommentEnabled}">
+  <HaloComment
+    group="content.halo.run"
+    kind="Post"
+    th:attr="name=${post.metadata.name}"
+  />
+</HaloBlock>
+
+<HaloFooter />
+```
+
+可用组件包括：
+
+- `HaloBlock` / `halo.block` → `th:block`
+- `HaloComment` / `halo.comment` → `halo:comment`，要求 `group`、`kind` 以及静态或动态 `name`
+- `HaloFooter` / `halo.footer` → `halo:footer`
+- `HaloTag` / `halo.tag` → 任意经过校验的 `prefix:element-name` 插件标签
+
+两套名称指向同一批组件。Starter 默认使用 PascalCase 命名，便于 Astro 与编辑器识别；小写 namespace API 保留用于兼容和偏好选择。
+
+Integration 只负责构建期方言桥接和开发期物化；路由、Finder API、认证、UC 和插件运行时仍全部由 Halo 负责。
 
 ## 开发
 
@@ -87,9 +132,32 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` 会启动 Astro 开发服务器并监听 `src/` 变更，实时重新生成 `templates/`。
+根目录是 pnpm workspace，主题依赖本地 `packages/astro-halo`。当前要求 Node.js `>=22.12.0`，安装后可直接运行 `pnpm dev`，不再依赖 nodemon 或反复执行完整生产构建。
 
-将主题目录链接或复制到 Halo 的 `themes/astro-starter/` 后，在控制台安装并启用主题即可预览。建议同时关闭 Thymeleaf 缓存以便热更新调试：
+开发配置位于 `astro.config.mjs`：
+
+```js
+haloIntegration({
+  dev: {
+    materialize: true,
+    output: "./templates",
+    haloOrigins: ["http://localhost:8090"],
+    publicOrigin: "http://localhost:4321",
+    timeoutMs: 5_000,
+  },
+});
+```
+
+- `haloOrigins` 是浏览器访问 Halo 的 origin 列表，也是 Vite 精确允许的 CORS 来源。`8090` 只是当前 Halo 开发实例的示例端口，不是固定要求。
+- `publicOrigin` 是浏览器能够访问 Astro dev server 的地址。它只配置资源 URL 和 HMR WebSocket，不会改变 Astro 实际监听端口；监听地址继续使用 Astro 原生的 `server.host` / `server.port`。
+- `timeoutMs` 限制单个模板渲染请求的最长时间；任意路由失败时保留上一版完整模板，并且不会刷新页面。
+- `pnpm dev` 启动后会并发渲染固定 Astro 路由，并通过文件级临时文件 + rename 更新 `templates/`。目录本身不会被替换，动态路由（例如 `[slug].astro`）不会映射为 Halo 固定模板。
+- Astro 页面、布局、服务端 TypeScript/JSON 和 SSR Vue 依赖通过 Vite SSR Module Graph 判断是否需要物化；CSS 与纯客户端模块继续走 Vite HMR。
+- `public/` 的 add/change/unlink 只同步对应文件，不重新渲染所有页面，也不复制其他图片或字体。
+
+将整个主题目录放在 Halo 当前实例的 `themes/astro-starter/`，或 bind mount 到该位置，并在控制台安装、启用此主题。开发物化器不会替换 `templates/` 目录本身，因此挂载整个主题根目录或只挂载 `templates/` 都能持续看到更新。
+
+同时关闭 Thymeleaf 缓存，以便 Halo 每次读取新模板：
 
 ```yaml
 # application.yaml
@@ -100,22 +168,30 @@ spring:
 
 或通过环境变量：`SPRING_THYMELEAF_CACHE=false`
 
+Astro 7.1 提供 `astro dev --ignore-lock`，仅在确实需要并行启动第二个开发服务器时使用；常规开发保持一个实例即可。
+
 ## 构建
 
 ```bash
 pnpm build
 ```
 
-执行 Astro 构建，将 `src/` 编译输出到 `templates/`。构建完成后可将主题目录（含 `templates/`、`theme.yaml`、`settings.yaml` 等）打包为 ZIP 上传到 Halo 控制台，或使用 [`@halo-dev/theme-package-cli`](https://github.com/halo-dev/theme-package-cli) 完成打包。
+执行 Astro 静态构建，将 `src/` 编译输出到 `templates/`。正式构建会校验并清除开发标记、`@vite/client` 和 localhost 开发引用；Integration 不向浏览器产物增加运行时代码。构建完成后可将主题目录（含 `templates/`、`theme.yaml`、`settings.yaml` 等）打包为 ZIP 上传到 Halo 控制台，或使用 [`@halo-dev/theme-package-cli`](https://github.com/halo-dev/theme-package-cli) 完成打包。
 
 ## 其他脚本
 
-| 命令          | 作用                    |
-| ------------- | ----------------------- |
-| `pnpm format` | Prettier 格式化所有文件 |
+| 命令          | 作用                                      |
+| ------------- | ----------------------------------------- |
+| `pnpm dev`    | 启动 Astro dev 和 Halo 模板物化           |
+| `pnpm build`  | 生成可发布的生产模板                      |
+| `pnpm check`  | 执行 Astro/TypeScript 诊断                |
+| `pnpm test`   | 运行 `@halo-sigs/astro-halo` 单元测试     |
+| `pnpm format` | 使用 Prettier 格式化 workspace 中所有文件 |
 
 ## 注意事项
 
 - Astro 配置中 `base` 需与 `theme.yaml` 的 `metadata.name` 保持一致（当前为 `astro-starter`），这决定了静态资源的引用路径。
-- `public/` 目录不仅可以存放图片、字体等静态资源，也可以存放**纯 Thymeleaf 模板**（例如 `public/fragments/post-list.html`）。这些文件会被 Astro 原样复制到 `templates/` 对应路径，不经过任何编译处理，适合编写不需要 Astro 组件化的 Thymeleaf 片段。
+- Halo 静态资源必须位于 `templates/assets/`，所以源码图片、字体等 passthrough 资源应放在 `public/assets/`。`public/` 也可以存放**纯 Thymeleaf 模板**（例如 `public/fragments/post-list.html`），它们会原样复制到 `templates/` 对应路径，不经过 Astro 编译。
+- 开发期会在 `templates/` 中写入 `.astro-halo-manifest.json`，用于精确管理生成文件和崩溃恢复。生产构建会清理该文件，且产物校验不允许开发状态或 Vite URL 进入正式主题。
 - Vue Island 组件可通过 Halo 提供的 [API Client](https://www.npmjs.com/package/@halo-dev/api-client) 在客户端获取数据。
+- `packages/astro-halo` 当前直接导出 TypeScript/Astro 源码且标记为 `private`，用于 workspace 验证；发布 npm 包前仍需补充构建、声明文件、fixture 和真实 Halo E2E。

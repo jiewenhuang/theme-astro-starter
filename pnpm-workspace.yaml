@@ -1,3 +1,12 @@
+packages:
+  - "packages/*"
+
+peerDependencyRules:
+  allowedVersions:
+    "vite-dev-rpc>vite": "8"
+    "vite-hot-client>vite": "8"
+    "vite-plugin-inspect>vite": "8"
+
 allowBuilds:
   esbuild: true
   sharp: true

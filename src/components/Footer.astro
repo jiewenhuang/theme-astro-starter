@@ -1,4 +1,6 @@
 ---
+import { HaloBlock, HaloFooter } from "@halo-sigs/astro-halo/components";
+
 // TODO: Only execute when compiling Astro templates, so it will not be dynamically updated
 const today = new Date();
 ---
@@ -7,9 +9,10 @@ const today = new Date();
   <div class="footer-inner">
     <span>
       &copy; {today.getFullYear()}
-      <th:block th:text="${site.title}"></th:block>.
+      <HaloBlock th:text="${site.title}" />.
     </span>
   </div>
+  <HaloFooter />
 </footer>
 
 <style>
