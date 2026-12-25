@@ -45,28 +45,5 @@ import Layout from "../layouts/Layout.astro";
     </div>
   </section>
 
-  <nav
-    th:if="${archives.totalPages gt 1}"
-    class="pagination"
-    aria-label="Pagination"
-  >
-    <a
-      th:if="${archives.hasPrevious()}"
-      th:href="@{${archives.prevUrl}}"
-      class="pagination__prev"
-    >
-      &larr; 较新
-    </a>
-    <span
-      class="pagination__info"
-      th:text="|${archives.page} / ${archives.totalPages}|"
-    ></span>
-    <a
-      th:if="${archives.hasNext()}"
-      th:href="@{${archives.nextUrl}}"
-      class="pagination__next"
-    >
-      较旧 &rarr;
-    </a>
-  </nav>
+  <HaloBlock th:replace="~{fragments/pagination :: pagination(${archives})}" />
 </Layout>

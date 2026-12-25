@@ -223,3 +223,69 @@ test("keeps interrupted ownership recoverable when another kind publishes first"
     );
   });
 });
+
+for (const version of ["old", "new"]) {
+  test(`recovers an overwritten file after an interrupted update to the ${version} version`, async () => {
+    await withTemporaryDirectory(async (output) => {
+      const files = (value: string) =>
+        new Map([
+          ["a.html", value],
+          ["c.html", value],
+        ]);
+      const publisher = new AtomicFilePublisher(output);
+      await publisher.publishSnapshot("template", files("old"));
+      // The first rename succeeds before b.html fails.
+      const conflict = path.join(output, "b.html");
+      await fs.mkdir(conflict);
+      await assert.rejects(
+        publisher.publishSnapshot(
+          "template",
+          files("new").set("b.html", "new"),
+        ),
+      );
+      await fs.rmdir(conflict);
+      const recovered = new AtomicFilePublisher(output);
+      await recovered.publishSnapshot("template", files(version));
+      for (const [file, value] of files(version)) {
+        assert.equal(await fs.readFile(path.join(output, file), "utf8"), value);
+      }
+      await assert.rejects(fs.access(path.join(output, JOURNAL_FILENAME)));
+    });
+  });
+}
+
+test("checks collisions before writing either group and transfers ownership on a complete update", async () => {
+  await withTemporaryDirectory(async (output) => {
+    const publisher = new AtomicFilePublisher(output);
+    const file = path.join(output, "page.html");
+    await publisher.publishSnapshot(
+      "template",
+      new Map([["page.html", "old"]]),
+    );
+    const publicFiles = {
+      snapshot: true,
+      files: new Map([
+        ["a.html", "other"],
+        ["page.html", "new"],
+      ]),
+    };
+    await assert.rejects(
+      publisher.publishBatch({
+        public: publicFiles,
+        template: {
+          snapshot: true,
+          files: new Map([["page.html", "conflicting"]]),
+        },
+      }),
+      /conflicts/,
+    );
+    assert.equal(await fs.readFile(file, "utf8"), "old");
+    await assert.rejects(fs.access(path.join(output, "a.html")));
+    await publisher.publishBatch({
+      public: publicFiles,
+      template: { snapshot: true, files: new Map() },
+    });
+    assert.deepEqual(publisher.getManagedFiles("template"), []);
+    assert.equal(await fs.readFile(file, "utf8"), "new");
+  });
+});

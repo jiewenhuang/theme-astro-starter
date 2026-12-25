@@ -1,4 +1,5 @@
-import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import { parse } from "parse5";
+import { visitElements } from "../html.ts";
 
 const URL_ATTRIBUTES = new Set([
   "before-hydration-url",
@@ -161,25 +162,6 @@ function applyPatches(html: string, patches: SourcePatch[]): string {
   return output;
 }
 
-function visitElements(
-  node: DefaultTreeAdapterTypes.Node,
-  visitor: (element: DefaultTreeAdapterTypes.Element) => void,
-): void {
-  if ("tagName" in node) {
-    visitor(node);
-    if (node.tagName === "template" && "content" in node) {
-      for (const child of node.content.childNodes) {
-        visitElements(child, visitor);
-      }
-    }
-  }
-  if ("childNodes" in node) {
-    for (const child of node.childNodes) {
-      visitElements(child, visitor);
-    }
-  }
-}
-
 function transformDevUrls(
   html: string,
   base: string,
@@ -205,6 +187,21 @@ function transformDevUrls(
     const location = element.sourceCodeLocation;
     for (const attribute of element.attrs) {
       const attributeName = attribute.name.toLowerCase();
+      // Astro's per-request diagnostic changes even for identical pages.
+      if (
+        element.tagName === "astro-island" &&
+        attributeName === "server-render-time"
+      ) {
+        const timing = location?.attrs?.[attribute.name];
+        if (timing && replacementOrigin) {
+          patches.push({
+            start: timing.startOffset,
+            end: timing.endOffset,
+            replacement: "",
+          });
+        }
+        continue;
+      }
       if (
         !URL_ATTRIBUTES.has(attributeName) &&
         !SRCSET_ATTRIBUTES.has(attributeName) &&

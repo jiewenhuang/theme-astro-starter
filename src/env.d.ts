@@ -4,6 +4,7 @@ declare namespace astroHTML.JSX {
     "th:href"?: string;
     "th:text"?: string;
     "th:if"?: string;
+    "th:lang"?: string;
     "th:unless"?: string;
     "th:utext"?: string;
     "th:src"?: string;

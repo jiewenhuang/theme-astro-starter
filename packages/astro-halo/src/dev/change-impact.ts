@@ -10,38 +10,25 @@ function normalizeModulePath(file: string): string {
   return path.normalize(file.split(/[?#]/, 1)[0]);
 }
 
-function matchesEntrypoint(
-  module: ModuleGraphNode,
-  entrypoints: ReadonlySet<string>,
-): boolean {
-  if (module.file && entrypoints.has(normalizeModulePath(module.file))) {
-    return true;
-  }
-  if (module.id && entrypoints.has(normalizeModulePath(module.id))) {
-    return true;
-  }
-  return false;
-}
-
-export function modulesAffectEntrypoints(
+export function affectedEntrypoints(
   modules: Iterable<ModuleGraphNode>,
   entrypoints: ReadonlySet<string>,
-): boolean {
+): Set<string> {
+  const matches = new Set<string>();
   const pending = [...modules];
   const visited = new Set<ModuleGraphNode>();
 
   while (pending.length > 0) {
     const module = pending.pop();
-    if (!module || visited.has(module)) {
-      continue;
-    }
+    if (!module || visited.has(module)) continue;
     visited.add(module);
-
-    if (matchesEntrypoint(module, entrypoints)) {
-      return true;
+    for (const source of [module.file, module.id]) {
+      if (!source) continue;
+      const file = normalizeModulePath(source);
+      if (entrypoints.has(file)) matches.add(file);
     }
     pending.push(...module.importers);
   }
 
-  return false;
+  return matches;
 }

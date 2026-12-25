@@ -158,3 +158,14 @@ test("preserves regular Halo routes, public assets, data URLs and anchors", () =
   assert.equal(absolutizeDevUrls(html, "https://astro-dev.example.com"), html);
   assert.deepEqual(findRelativeDevUrls(html), []);
 });
+
+test("removes only the diagnostic timing on actual Astro islands", () => {
+  const render = (time: number) =>
+    absolutizeDevUrls(
+      `<astro-island server-render-time="${time}" props="{}"></astro-island><div server-render-time="10"></div>`,
+      "http://localhost:4322",
+    );
+  assert.equal(render(0.102), render(0.4));
+  assert.doesNotMatch(render(0.102), /0\.102/);
+  assert.match(render(1), /<div server-render-time="10">/);
+});

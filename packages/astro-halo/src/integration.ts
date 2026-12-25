@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration, RemotePattern } from "astro";
 import type { CorsOptions, ServerOptions, WsOptions } from "vite";
 
+import { validateBuildOutput } from "./build/validator.ts";
 import { TemplateMaterializer } from "./dev/materializer.ts";
+import { isPathInside } from "./files.ts";
 
 export interface AstroHaloOptions {
   /** Legacy compatibility option. Output safety checks are always enabled. */
@@ -245,7 +247,19 @@ export default function astroHalo(
         if (config.build.format !== "file") {
           throw new TypeError("astro-halo requires build.format: 'file'.");
         }
-        materializer.configure(config);
+        if (materialize) {
+          const devPath = path.resolve(fileURLToPath(config.root), output);
+          const productionPath = fileURLToPath(config.outDir);
+          if (
+            isPathInside(devPath, productionPath) ||
+            isPathInside(productionPath, devPath)
+          ) {
+            throw new TypeError(
+              "astro-halo dev.output and Astro outDir must be separate, non-overlapping directories.",
+            );
+          }
+          materializer.configure(config);
+        }
       },
       "astro:routes:resolved": ({ routes }) => {
         materializer.setRoutes(routes);
@@ -266,7 +280,7 @@ export default function astroHalo(
         }
       },
       "astro:build:done": async ({ dir }) => {
-        await materializer.validateBuildOutput(dir);
+        await validateBuildOutput(fileURLToPath(dir), publicOrigin?.origin);
       },
     },
   };

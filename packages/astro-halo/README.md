@@ -24,6 +24,9 @@ remain available and reference the same component implementations.
 
 ```js
 export default defineConfig({
+  output: "static",
+  outDir: "./dist/templates",
+  build: { format: "file" },
   server: {
     host: "127.0.0.1",
     port: 4321,
@@ -34,7 +37,7 @@ export default defineConfig({
         materialize: true,
         output: "./templates",
         haloOrigins: ["http://localhost:8090"],
-        publicOrigin: "https://astro-dev.example.com",
+        publicOrigin: process.env.ASTRO_PUBLIC_ORIGIN,
         timeoutMs: 5_000,
       },
     }),
@@ -42,24 +45,30 @@ export default defineConfig({
 });
 ```
 
-`server.host` and `server.port` are Astro's real listener. `publicOrigin` is
-only the browser-facing Vite origin, and `haloOrigins` is the exact CORS allow
-list; port 8090 is an example rather than a package constant.
+With `dev.materialize` enabled, keep Astro’s production `outDir` separate
+from `dev.output`. Neither directory may contain the other. Leave
+`publicOrigin` unset for local development. Generated URLs follow the actual
+listener, including automatic port changes. For a proxy, set `publicOrigin`
+to the external HTTP(S) origin. The browser uses that value for development
+URLs and WebSocket defaults. `haloOrigins` lists the allowed Halo origins.
 
-Development materialization uses the Vite 8 SSR Module Graph, bounded route
-concurrency, debounce, request timeouts, cancelled stale generations, and the
-official `hotUpdate`/hot-channel flow. Generated files are published with
-file-level atomic renames plus a recovery manifest, so the `templates/`
-directory remains stable for Docker bind mounts. Public files are reconciled at
-startup and updated one file at a time afterward.
+## Development behavior
 
-Development URLs are located with an HTML parser and patched in the original
-source without reserializing Thymeleaf/Halo dialect markup. CORS accepts an
-explicit list of Halo origins, while `publicOrigin` is kept separate from
-Astro's native `server.host` and `server.port`. Only fixed project page routes
-are materialized; Halo remains the sole runtime.
+- Startup syncs public files and renders fixed project pages with at most four
+  in-flight requests. Route additions and removals trigger a full reconciliation.
+  Put Halo error pages under `src/pages/error/`. Astro's root `404` and `500`
+  routes are skipped during development.
+- Edits follow the Vite SSR importer graph across workspace packages. Only the
+  affected pages render. HTML source patches preserve Halo dialect markup and
+  remove the changing `server-render-time` attribute from Astro islands.
+- Both modes check local static file references in `th:insert` and `th:replace`.
+  Dynamic paths and fragment selectors are resolved at runtime by Halo.
+- Render and validation failures defer the entire batch until the next edit.
+  File writes use a shared recovery journal and individual atomic renames to
+  keep Docker bind mounts intact. A restart reconciles uncertain writes.
+- From the workspace root run `pnpm test` for unit tests and
+  `pnpm test:integration` for a temporary Astro dev and build fixture. Run
+  `pnpm package` to build and validate the production ZIP.
 
-This package is intentionally `private` and exports source files directly for
-workspace testing. A publishable package still needs compiled JavaScript,
-declaration generation, external Astro fixtures, and real Halo Docker E2E
-coverage.
+This private workspace package exports source files directly. Independent npm
+distribution would also need a compiled build and generated declarations.

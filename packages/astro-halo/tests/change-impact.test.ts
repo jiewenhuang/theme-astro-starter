@@ -3,7 +3,7 @@ import path from "node:path";
 import test from "node:test";
 
 import {
-  modulesAffectEntrypoints,
+  affectedEntrypoints,
   type ModuleGraphNode,
 } from "../src/dev/change-impact.ts";
 
@@ -19,11 +19,11 @@ test("finds transitive SSR importers that reach a fixed page", () => {
   layout.importers.add(page);
 
   assert.equal(
-    modulesAffectEntrypoints(
+    affectedEntrypoints(
       [data],
       new Set([path.resolve("src/pages/index.astro")]),
-    ),
-    true,
+    ).size,
+    1,
   );
 });
 
@@ -33,11 +33,11 @@ test("does not classify a disconnected client module as a page dependency", () =
   client.importers.add(component);
 
   assert.equal(
-    modulesAffectEntrypoints(
+    affectedEntrypoints(
       [client],
       new Set([path.resolve("src/pages/index.astro")]),
-    ),
-    false,
+    ).size,
+    0,
   );
 });
 
@@ -48,10 +48,22 @@ test("handles cyclic module graphs", () => {
   right.importers.add(left);
 
   assert.equal(
-    modulesAffectEntrypoints(
+    affectedEntrypoints(
       [left],
       new Set([path.resolve("src/pages/index.astro")]),
-    ),
-    false,
+    ).size,
+    0,
+  );
+});
+
+test("returns all affected pages through workspace and virtual modules", () => {
+  const block = module(path.resolve("packages/lib/Block.astro"));
+  const first = path.resolve("src/pages/index.astro");
+  const second = path.resolve("src/pages/tag.astro");
+  block.importers.add(module(first + "?astro"));
+  block.importers.add(module(second));
+  assert.deepEqual(
+    affectedEntrypoints([block], new Set([first, second, "other"])),
+    new Set([first, second]),
   );
 });

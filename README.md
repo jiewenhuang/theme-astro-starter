@@ -26,7 +26,7 @@ Astro 的特点恰好弥补了这一短板：
 | 类别    | 说明                                                                                                                                              |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 运行时  | Halo 使用 **Thymeleaf** 渲染主题；模板变量与 Finder API 随 Halo 版本演进，请以[官方文档](https://docs.halo.run/developer-guide/theme/prepare)为准 |
-| 预渲染  | **Astro 7.5.3**，将 `src/` 下的页面与组件编译为 `templates/` 下的 HTML                                                                            |
+| 预渲染  | **Astro 7.5.3**，开发模板写入 `templates/`，生产模板写入 `dist/templates/`                                                                        |
 | UI 框架 | **Vue 3**（通过 `@astrojs/vue` 集成，用于编写 Island 组件）                                                                                       |
 | 语言    | TypeScript（Astro 组件 frontmatter 支持）                                                                                                         |
 | 包管理  | **pnpm workspace**                                                                                                                                |
@@ -36,7 +36,7 @@ Astro 的特点恰好弥补了这一短板：
 理解这两个阶段的边界是使用本 Starter 的关键：
 
 ```
-开发时                           构建后                    Halo 运行时
+开发时                           ZIP 内的路径               Halo 运行时
 ─────────────────────────────    ──────────────────────    ──────────────────────────
 src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入数据渲染
   Astro 组件 / slot / props         干净的 HTML +              th:text / th:if 生效
@@ -72,7 +72,10 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 ├── public/              # 原样复制到 templates/；静态资源应放在 public/assets/
 │   ├── assets/          # 对应 Halo 规范要求的 templates/assets/
 │   └── fragments/       # 纯 Thymeleaf 片段示例（不经 Astro 编译，直接输出）
-├── templates/           # Astro 构建产物（Halo 实际读取的模板目录）
+├── templates/           # 本地 Halo 开发挂载
+├── dist/
+│   ├── templates/       # Astro 生产构建
+│   └── *.zip            # pnpm package 生成的安装包
 ├── theme.yaml           # 主题元数据（必填）
 ├── settings.yaml        # 控制台主题设置表单（可选）
 ├── pnpm-workspace.yaml
@@ -82,7 +85,7 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 └── package.json
 ```
 
-> **`templates/` 是生成目录**，不要直接修改。`pnpm dev` 写入带开发标记和 Vite URL 的模板；发布前必须执行 `pnpm build` 覆盖为正式产物。
+> **`templates/` 和 `dist/` 都由工具生成**，请修改 `src/` 和 `public/` 下的源文件。升级旧项目时，请将 `outDir` 改为 `"./dist/templates"`。开发输出与生产输出不能相同或互相嵌套。
 
 ## Halo 方言元素
 
@@ -144,18 +147,18 @@ haloIntegration({
     materialize: true,
     output: "./templates",
     haloOrigins: ["http://localhost:8090"],
-    publicOrigin: "http://localhost:4321",
+    publicOrigin: process.env.ASTRO_PUBLIC_ORIGIN,
     timeoutMs: 5_000,
   },
 });
 ```
 
 - `haloOrigins` 是浏览器访问 Halo 的 origin 列表，也是 Vite 精确允许的 CORS 来源。`8090` 只是当前 Halo 开发实例的示例端口，不是固定要求。
-- `publicOrigin` 是浏览器能够访问 Astro dev server 的地址。它只配置资源 URL 和 HMR WebSocket，不会改变 Astro 实际监听端口；监听地址继续使用 Astro 原生的 `server.host` / `server.port`。
-- `timeoutMs` 限制单个模板渲染请求的最长时间；任意路由失败时保留上一版完整模板，并且不会刷新页面。
-- `pnpm dev` 启动后会并发渲染固定 Astro 路由，并通过文件级临时文件 + rename 更新 `templates/`。目录本身不会被替换，动态路由（例如 `[slug].astro`）不会映射为 Halo 固定模板。
-- Astro 页面、布局、服务端 TypeScript/JSON 和 SSR Vue 依赖通过 Vite SSR Module Graph 判断是否需要物化；CSS 与纯客户端模块继续走 Vite HMR。
-- `public/` 的 add/change/unlink 只同步对应文件，不重新渲染所有页面，也不复制其他图片或字体。
+- 本地直连时，资源地址随 Astro 实际监听端口变化，例如 `pnpm dev --port 4322`。如需反向代理，在启动时设置 `ASTRO_PUBLIC_ORIGIN=https://astro.example.com pnpm dev`。显式的 `publicOrigin` 控制浏览器看到的资源地址和 WebSocket 默认值，监听地址仍由 Astro 管理。
+- 首次启动时会同步公共文件并渲染全部固定页面。`timeoutMs` 限制单个页面的渲染时间。渲染或片段校验失败时暂停发布，修复后下一次相关修改会重试整批工作。首次同步成功前，日志会提示模板尚未就绪。
+- 修改页面、布局或工作区组件时，插件沿 Vite SSR 模块依赖图查找受影响的页面。新增或删除页面会重新核对路由和输出文件。CSS 与纯客户端模块继续使用 Vite HMR。
+- `public/` 的单个文件修改只同步该文件。首页、分类和标签共用 `public/fragments/post-list.html`。这三个页面与归档页共用 `public/fragments/pagination.html`。
+- 动态路由（例如 `[slug].astro`）不会映射为 Halo 固定模板。开发服务会跳过 Astro 根级 `404.astro` 和 `500.astro`，同时提示对应的 Halo 路径。请按 [Halo 错误页面约定](https://docs.halo.run/developer-guide/theme/template-variables/error)在 `src/pages/error/404.astro` 或 `src/pages/error/500.astro` 编写模板。
 
 Astro 提供 `astro dev --ignore-lock`，仅在确实需要并行启动第二个开发服务器时使用；常规开发保持一个实例即可。
 
@@ -190,7 +193,7 @@ pnpm dev
 docker compose up -d
 ```
 
-如果不需要持续构建，也可以先执行 `pnpm build`，再启动容器。
+如需验证发布版本，运行 `pnpm package`，在独立的 Halo 测试实例上传并启用生成的 ZIP。当前 Compose 挂载的是工作区，仍由 `pnpm dev` 持续更新。
 
 首次启动后：
 
@@ -214,33 +217,38 @@ rm -rf workplace
 
 注意事项：
 
-- `templates/` 是构建产物且未纳入版本控制，未构建时直接启动会因缺少模板导致页面为空。
+- 首次使用这个 Compose 环境前先运行 `pnpm dev`，确认日志出现 `Updated Halo templates`。
 - 如果修改 Halo 的访问端口，请同步调整 Compose 中的 `ports`、`--halo.external-url` 和 `astro.config.mjs` 中的 `dev.haloOrigins`。同时运行多个主题的 Compose 实例时，请使用不同端口。
 - 主题在容器内的目录名固定为 `astro-starter`，需与 `theme.yaml` 的 `metadata.name`（以及 `astro.config.mjs` 的 `base`）保持一致；重命名主题时也要同步修改 compose 的挂载目标。
 - 该配置使用 H2 数据库，仅适合本地开发；生产环境请使用 PostgreSQL 等外部数据库。
 
-## 构建
+## 构建与打包
 
 ```bash
-pnpm build
+pnpm build     # 仅构建生产模板
+pnpm package   # 重新构建、校验并打包
 ```
 
-执行 Astro 静态构建，将 `src/` 编译输出到 `templates/`。正式构建会校验并清除开发标记、`@vite/client` 和 localhost 开发引用；Integration 不向浏览器产物增加运行时代码。构建完成后可将主题目录（含 `templates/`、`theme.yaml`、`settings.yaml` 等）打包为 ZIP 上传到 Halo 控制台，或使用 [`@halo-dev/theme-package-cli`](https://github.com/halo-dev/theme-package-cli) 完成打包。
+`pnpm build` 只写入 `dist/templates/`。`pnpm package` 根据 `theme.yaml` 的 `metadata.name` 和 `spec.version` 生成 `dist/astro-starter-1.0.0.zip`。ZIP 根目录包含 `theme.yaml`、可选的 `settings.yaml` 或 `settings.yml` 以及生产版 `templates/`。可以保持 `pnpm dev` 运行。请将成功打包后生成的 ZIP 上传到 Halo 控制台，避免直接压缩工作区。
+
+开发与生产都检查 `th:replace` 和 `th:insert` 中静态可确定的本地文件引用。例如引用 `~{fragments/post-list}` 时，必须有对应的 `fragments/post-list.html`。动态文件名、当前模板内的选择器和插件协议交给 Halo 解析。构建和打包还会拦截开发状态文件、Vite 客户端及开发标记。
 
 ## 其他脚本
 
-| 命令             | 作用                                               |
-| ---------------- | -------------------------------------------------- |
-| `pnpm dev`       | 启动 Astro dev 和 Halo 模板物化                    |
-| `pnpm build`     | 生成可发布的生产模板                               |
-| `pnpm check`     | 执行 Astro/TypeScript 诊断                         |
-| `pnpm test`      | 运行 `@halo-sigs/astro-halo` 单元测试              |
-| `pnpm lint`      | 使用 Oxlint 检查代码，发现警告或错误时返回非零状态 |
-| `pnpm lint:fix`  | 自动修复 Oxlint 可安全修复的问题                   |
-| `pnpm fmt`       | 使用 Oxfmt 格式化代码，也可沿用 `pnpm format`      |
-| `pnpm fmt:check` | 检查格式，不修改文件                               |
+| 命令                    | 作用                                                            |
+| ----------------------- | --------------------------------------------------------------- |
+| `pnpm dev`              | 启动 Astro dev 和 Halo 模板物化                                 |
+| `pnpm build`            | 生成生产模板到 `dist/templates/`                                |
+| `pnpm package`          | 重新构建并生成可上传的主题 ZIP                                  |
+| `pnpm test:integration` | 在临时副本中离线安装锁定的依赖并测试 Astro 开发、故障恢复和打包 |
+| `pnpm check`            | 执行 Astro/TypeScript 诊断                                      |
+| `pnpm test`             | 运行 `@halo-sigs/astro-halo` 单元测试                           |
+| `pnpm lint`             | 使用 Oxlint 检查代码，发现警告或错误时返回非零状态              |
+| `pnpm lint:fix`         | 自动修复 Oxlint 可安全修复的问题                                |
+| `pnpm fmt`              | 使用 Oxfmt 格式化代码，也可沿用 `pnpm format`                   |
+| `pnpm fmt:check`        | 检查格式，不修改文件                                            |
 
-[Oxfmt 原生支持 Astro 和 Vue](https://oxc.rs/docs/guide/usage/formatter/language-support)。Oxlint 检查 Astro 的 frontmatter 和 `<script>`，也检查 Vue 的脚本。[Oxlint 暂不检查模板标记](https://oxc.rs/compatibility)，请同时运行 `pnpm check` 获取 Astro 和 TypeScript 诊断。Oxlint 和 Oxfmt 都跳过生成目录 `.astro/`、`templates/` 和 Halo 数据目录 `workplace/`。
+[Oxfmt 原生支持 Astro 和 Vue](https://oxc.rs/docs/guide/usage/formatter/language-support)。Oxlint 检查 Astro 的 frontmatter 和 `<script>`，也检查 Vue 的脚本。[Oxlint 暂不检查模板标记](https://oxc.rs/compatibility)，请同时运行 `pnpm check` 获取 Astro 和 TypeScript 诊断。Oxlint 和 Oxfmt 都跳过生成目录 `.astro/`、`dist/`、`templates/` 和 Halo 数据目录 `workplace/`。
 
 VS Code 用户可安装工作区推荐的 Astro 和 Oxc 扩展。项目已将 Oxc 设为默认格式化工具。
 
@@ -248,6 +256,6 @@ VS Code 用户可安装工作区推荐的 Astro 和 Oxc 扩展。项目已将 Ox
 
 - Astro 配置中 `base` 需与 `theme.yaml` 的 `metadata.name` 保持一致（当前为 `astro-starter`），这决定了静态资源的引用路径。
 - Halo 静态资源必须位于 `templates/assets/`，所以源码图片、字体等 passthrough 资源应放在 `public/assets/`。`public/` 也可以存放**纯 Thymeleaf 模板**（例如 `public/fragments/post-list.html`），它们会原样复制到 `templates/` 对应路径，不经过 Astro 编译。
-- 开发期会在 `templates/` 中写入 `.astro-halo-manifest.json`，用于精确管理生成文件和崩溃恢复。生产构建会清理该文件，且产物校验不允许开发状态或 Vite URL 进入正式主题。
+- 开发期会在 `templates/` 中写入 `.astro-halo-manifest.json`，用于精确管理生成文件和崩溃恢复。模板和公共文件共用一次发布记录，每个文件单独原子替换。磁盘中断后重启会重新同步未确认的文件。生产构建与该目录隔离。
 - Vue Island 组件可通过 Halo 提供的 [API Client](https://www.npmjs.com/package/@halo-dev/api-client) 在客户端获取数据。
-- `packages/astro-halo` 当前直接导出 TypeScript/Astro 源码且标记为 `private`，用于 workspace 验证；发布 npm 包前仍需补充构建、声明文件、fixture 和真实 Halo E2E。
+- `packages/astro-halo` 当前直接导出 TypeScript/Astro 源码且标记为 `private`，用于 workspace 验证；发布 npm 包前仍需补充独立构建、声明文件生成和自动化 Halo 端到端测试。

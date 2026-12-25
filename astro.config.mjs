@@ -12,14 +12,14 @@ export default defineConfig({
     assets: "assets",
     format: "file",
   },
-  outDir: "./templates",
+  outDir: "./dist/templates",
   integrations: [
     haloIntegration({
       dev: {
         materialize: true,
         output: "./templates",
         haloOrigins: ["http://localhost:8090"],
-        publicOrigin: "http://localhost:4321",
+        publicOrigin: process.env.ASTRO_PUBLIC_ORIGIN,
         timeoutMs: 5_000,
       },
     }),
