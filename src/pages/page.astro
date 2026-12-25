@@ -1,9 +1,10 @@
 ---
 import { HaloBlock, HaloComment } from "@halo-sigs/astro-halo/components";
 import Layout from "../layouts/Layout.astro";
+import "../styles/content.css";
 ---
 
-<Layout contentClass="prose">
+<Layout>
   <Fragment slot="head">
     <title th:text="|${singlePage.spec.title} - ${site.title}|"></title>
   </Fragment>
@@ -15,7 +16,7 @@ import Layout from "../layouts/Layout.astro";
     </p>
   </div>
 
-  <div th:utext="${singlePage.content.content}"></div>
+  <div class="halo-content" th:utext="${singlePage.content.content}"></div>
 
   <HaloBlock th:if="${haloCommentEnabled}">
     <HaloComment

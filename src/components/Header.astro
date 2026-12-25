@@ -5,10 +5,24 @@ import UserButton from "./UserButton.vue";
 
 <header>
   <div class="header-inner">
-    <a class="brand" href="/" th:text="${site.title}"></a>
+    <a class="brand" href="/">
+      <img
+        th:unless="${#strings.isEmpty(site.logo)}"
+        class="brand-logo brand-logo--light"
+        th:src="${site.logo}"
+        alt=""
+      />
+      <img
+        th:unless="${#strings.isEmpty(site.darkLogo)}"
+        class="brand-logo brand-logo--dark"
+        th:src="${site.darkLogo}"
+        alt=""
+      />
+      <span th:text="${site.title}"></span>
+    </a>
     <nav
       th:with="menu = ${menuFinder.getPrimary()}"
-      aria-label="Main navigation"
+      th:attr="aria-label=#{nav.main}"
     >
       <a
         th:each="menuItem : ${menu.menuItems}"
@@ -18,8 +32,14 @@ import UserButton from "./UserButton.vue";
       ></a>
     </nav>
     <div class="header-actions">
-      <ThemeSwitcher client:load />
+      <ThemeSwitcher client:load>
+        <span slot="light" th:text="#{theme.light}"></span>
+        <span slot="dark" th:text="#{theme.dark}"></span>
+      </ThemeSwitcher>
       <UserButton client:load>
+        <span slot="loading" th:text="#{user.loading}"></span>
+        <span slot="login" th:text="#{user.login}"></span>
+        <span slot="account" th:text="#{user.account}"></span>
         <div slot="fallback" class="user-button-fallback" aria-hidden="true">
           <span class="user-button-fallback__avatar"></span>
           <span class="user-button-fallback__text"></span>
@@ -50,12 +70,37 @@ import UserButton from "./UserButton.vue";
   }
 
   .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    max-width: 100%;
     font-size: 1rem;
     font-weight: 700;
     color: var(--ink);
     text-decoration: none;
     letter-spacing: -0.02em;
+  }
+
+  .brand span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .brand-logo {
+    height: 32px;
+    max-width: 100px;
+    object-fit: contain;
     flex-shrink: 0;
+  }
+
+  .brand-logo--dark,
+  :global(html.dark) .brand-logo--light {
+    display: none;
+  }
+
+  :global(html.dark) .brand-logo--dark {
+    display: block;
   }
 
   .brand:hover {

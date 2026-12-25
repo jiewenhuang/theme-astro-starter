@@ -2,6 +2,8 @@
 
 面向 [Halo](https://www.halo.run/) 的主题脚手架：以 **Astro 7** 作为预渲染框架，将组件与页面编译为 HTML，交由 **Thymeleaf** 在运行时完成数据渲染。仓库同时包含 workspace PoC 包 `@halo-sigs/astro-halo`，用于桥接 Halo 方言元素和开发期模板物化。
 
+主题要求 **Halo 2.28.1 或更高版本**。本地 Compose 使用 `halohub/halo:2.28.1`。旧站点请先升级 Halo，再安装主题，2.28.0 还没有页头使用的 `site.darkLogo` 变量。详见[主题 API 变更日志](https://docs.halo.run/developer-guide/theme/api-changelog)。
+
 官方主题开发指南：<https://docs.halo.run/developer-guide/theme/prepare>
 
 ## 为什么选择 Astro？
@@ -72,6 +74,7 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 ├── public/              # 原样复制到 templates/；静态资源应放在 public/assets/
 │   ├── assets/          # 对应 Halo 规范要求的 templates/assets/
 │   └── fragments/       # 纯 Thymeleaf 片段示例（不经 Astro 编译，直接输出）
+├── i18n/                # Halo 读取的主题消息，随 ZIP 一起发布
 ├── templates/           # 本地 Halo 开发挂载
 ├── dist/
 │   ├── templates/       # Astro 生产构建
@@ -86,6 +89,19 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 ```
 
 > **`templates/` 和 `dist/` 都由工具生成**，请修改 `src/` 和 `public/` 下的源文件。升级旧项目时，请将 `outDir` 改为 `"./dist/templates"`。开发输出与生产输出不能相同或互相嵌套。
+
+## Halo 2.28.1 主题示例
+
+- **富文本**。文章和独立页面用 `.halo-content` 包裹 Halo 处理过的正文。两种详情页引入 `src/styles/content.css`，通过 `--halo-content-*` 变量定制[官方内容样式](https://docs.halo.run/developer-guide/theme/content-styles)。评论和上下篇导航放在容器外。
+- **深浅色模式**。在 Halo 的站点设置中配置 Logo。没有深色 Logo 时，Halo 会让 `site.darkLogo` 回退到 `site.logo`。未设置 Logo 时，页头保留站点名称。切换按钮同步更新根元素的 `dark` 或 `light` 类，供主题及官方插件使用。
+- **资源标识**。文章、独立页面、分类详情和标签详情通过 `_resourceReference` 在 `.page-shell` 上输出 `data-resource-group`、`data-resource-kind` 和 `data-resource-name`。例如，客户端插件可读取 `document.querySelector(".page-shell")?.dataset.resourceName`。首页和集合页没有对应属性。
+- **上下篇**。`src/components/PostNavigation.astro` 使用 [`postFinder.cursor(name, params)`](https://docs.halo.run/developer-guide/theme/finder-apis/post#cursorpostname-params)，按发布时间倒序、资源名升序确定相邻文章。仅有一篇时隐藏导航。列表保留 Halo 返回的顺序和置顶优先级。
+
+### 国际化
+
+根目录的 `i18n/default.properties` 提供中文兜底，`zh_CN.properties` 和 `en.properties` 提供简体中文和英文。新增固定文案时，在三个文件中添加同名键，在模板中通过 `th:text="#{posts.empty}"` 引用。访问 `/categories?language=en` 或 `/categories?language=zh-CN` 检查结果。文章、菜单和站点名称等内容的翻译由 Halo 和内容本地化插件提供。
+
+Vue Island 可以通过具名插槽展示 Halo 翻译后的 HTML。例如 `Header.astro` 中的 `<span slot="login" th:text="#{user.login}"></span>` 由 Halo 处理，`UserButton.vue` 用 `<slot name="login" />` 在登录状态确认后显示。这样可以让首屏和交互后的文案使用同一套[主题消息](https://docs.halo.run/developer-guide/theme/i18n)。
 
 ## Halo 方言元素
 
@@ -229,7 +245,7 @@ pnpm build     # 仅构建生产模板
 pnpm package   # 重新构建、校验并打包
 ```
 
-`pnpm build` 只写入 `dist/templates/`。`pnpm package` 根据 `theme.yaml` 的 `metadata.name` 和 `spec.version` 生成 `dist/astro-starter-1.0.0.zip`。ZIP 根目录包含 `theme.yaml`、可选的 `settings.yaml` 或 `settings.yml` 以及生产版 `templates/`。可以保持 `pnpm dev` 运行。请将成功打包后生成的 ZIP 上传到 Halo 控制台，避免直接压缩工作区。
+`pnpm build` 只写入 `dist/templates/`。`pnpm package` 根据 `theme.yaml` 的 `metadata.name` 和 `spec.version` 生成 `dist/astro-starter-1.0.0.zip`。ZIP 根目录包含 `theme.yaml`、`i18n/*.properties`、可选的 `settings.yaml` 或 `settings.yml` 以及生产版 `templates/`。缺少或清空 `i18n/default.properties` 会中止打包。可以保持 `pnpm dev` 运行。请将成功打包后生成的 ZIP 上传到 Halo 控制台，避免直接压缩工作区。
 
 开发与生产都检查 `th:replace` 和 `th:insert` 中静态可确定的本地文件引用。例如引用 `~{fragments/post-list}` 时，必须有对应的 `fragments/post-list.html`。动态文件名、当前模板内的选择器和插件协议交给 Halo 解析。构建和打包还会拦截开发状态文件、Vite 客户端及开发标记。
 
@@ -241,6 +257,7 @@ pnpm package   # 重新构建、校验并打包
 | `pnpm build`            | 生成生产模板到 `dist/templates/`                                |
 | `pnpm package`          | 重新构建并生成可上传的主题 ZIP                                  |
 | `pnpm test:integration` | 在临时副本中离线安装锁定的依赖并测试 Astro 开发、故障恢复和打包 |
+| `pnpm test:halo`        | 构建 ZIP，在临时 Docker 容器中安装主题并验证 Halo 渲染          |
 | `pnpm check`            | 执行 Astro/TypeScript 诊断                                      |
 | `pnpm test`             | 运行 `@halo-sigs/astro-halo` 单元测试                           |
 | `pnpm lint`             | 使用 Oxlint 检查代码，发现警告或错误时返回非零状态              |
@@ -252,10 +269,12 @@ pnpm package   # 重新构建、校验并打包
 
 VS Code 用户可安装工作区推荐的 Astro 和 Oxc 扩展。项目已将 Oxc 设为默认格式化工具。
 
+`pnpm test:halo` 需要 Docker。它读取 Compose 的镜像版本，首次运行可能拉取镜像。测试使用无外网、无宿主端口、无工作区挂载的全新实例，验证 8 种页面、静态资源、语言与 Logo 回退、空分类、分页和上下篇链接，结束后自动删除测试容器。
+
 ## 注意事项
 
 - Astro 配置中 `base` 需与 `theme.yaml` 的 `metadata.name` 保持一致（当前为 `astro-starter`），这决定了静态资源的引用路径。
 - Halo 静态资源必须位于 `templates/assets/`，所以源码图片、字体等 passthrough 资源应放在 `public/assets/`。`public/` 也可以存放**纯 Thymeleaf 模板**（例如 `public/fragments/post-list.html`），它们会原样复制到 `templates/` 对应路径，不经过 Astro 编译。
 - 开发期会在 `templates/` 中写入 `.astro-halo-manifest.json`，用于精确管理生成文件和崩溃恢复。模板和公共文件共用一次发布记录，每个文件单独原子替换。磁盘中断后重启会重新同步未确认的文件。生产构建与该目录隔离。
 - Vue Island 组件可通过 Halo 提供的 [API Client](https://www.npmjs.com/package/@halo-dev/api-client) 在客户端获取数据。
-- `packages/astro-halo` 当前直接导出 TypeScript/Astro 源码且标记为 `private`，用于 workspace 验证；发布 npm 包前仍需补充独立构建、声明文件生成和自动化 Halo 端到端测试。
+- `packages/astro-halo` 当前直接导出 TypeScript/Astro 源码且标记为 `private`，用于 workspace 验证。发布 npm 包前仍需补充独立构建和声明文件生成。

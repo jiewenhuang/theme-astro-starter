@@ -12,20 +12,19 @@ onMounted(() => {
 function toggle() {
   isDark.value = !isDark.value;
   document.documentElement.classList.toggle("dark", isDark.value);
+  document.documentElement.classList.toggle("light", !isDark.value);
   localStorage.setItem("theme", isDark.value ? "dark" : "light");
 }
 </script>
 
 <template>
-  <button
-    class="theme-toggle"
-    type="button"
-    :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
-    @click="toggle"
-  >
-    <!-- Moon: shown in light mode -->
-    <MingcuteSunLine v-if="isDark" />
-    <MingcuteMoonLine v-else />
+  <button class="theme-toggle" type="button" @click="toggle">
+    <span class="sr-only">
+      <slot v-if="isDark" name="light" />
+      <slot v-else name="dark" />
+    </span>
+    <MingcuteSunLine v-if="isDark" aria-hidden="true" />
+    <MingcuteMoonLine v-else aria-hidden="true" />
   </button>
 </template>
 

@@ -1,4 +1,5 @@
-<ul class="post-feed__list" role="list">
+<p th:if="${posts.total == 0}" class="feed-empty" th:text="#{posts.empty}"></p>
+<ul th:if="${posts.total > 0}" class="post-feed__list" role="list">
   <li th:each="post : ${posts.items}" class="post-feed__item">
     <a class="post-feed__link" th:href="@{${post.status.permalink}}">
       <div class="post-feed__body">
@@ -12,6 +13,7 @@
       <img
         th:unless="${#strings.isEmpty(post.spec.cover)}"
         class="post-feed__image"
+        alt=""
         th:src="${post.spec.cover}"
       />
     </a>

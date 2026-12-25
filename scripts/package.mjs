@@ -24,6 +24,16 @@ for (const optional of ["settings.yaml", "settings.yml"]) {
   if (await pathExists(optional)) files[optional] = await fs.readFile(optional);
 }
 
+// Only ship root-level Halo message bundles, never editor files or symlinks.
+for (const entry of await fs.readdir("i18n", { withFileTypes: true })) {
+  if (!entry.isFile() || !/^[\w-]+\.properties$/.test(entry.name)) continue;
+  const file = `i18n/${entry.name}`;
+  files[file] = await fs.readFile(file);
+}
+if (!files["i18n/default.properties"]?.length) {
+  throw new Error("Missing or empty i18n/default.properties");
+}
+
 // Validate the very bytes going into the archive. Never scan the project
 // root or the live Docker mount for generated templates.
 const index = new Map();

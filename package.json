@@ -9,6 +9,7 @@
     "check": "astro check",
     "test": "pnpm --filter @halo-sigs/astro-halo test",
     "test:integration": "node --test scripts/astro-halo.test.mjs",
+    "test:halo": "pnpm run package && node --test scripts/halo.test.mjs",
     "astro": "astro",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
@@ -19,6 +20,7 @@
   "dependencies": {
     "@astrojs/vue": "^7.1.7",
     "@halo-dev/api-client": "^2.28.0",
+    "@halo-dev/content-css": "^2.28.0",
     "@halo-sigs/astro-halo": "workspace:*",
     "astro": "7.5.3",
     "ky": "^2.3.0",

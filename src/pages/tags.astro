@@ -2,12 +2,8 @@
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout pageTitle="标签">
-  <Fragment slot="head">
-    <title th:text="|标签 - ${site.title}|"></title>
-  </Fragment>
-
-  <div class="tag-cloud" role="list" aria-label="Tag list">
+<Layout pageTitleKey="tags.title">
+  <div class="tag-cloud" role="list" th:attr="aria-label=#{tags.title}">
     <a
       th:each="tag : ${tags}"
       class="tag-pill"

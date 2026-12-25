@@ -12,9 +12,7 @@ const isAnonymous = computed(() => {
 
 const displayName = computed(() => {
   return (
-    user.value?.user.spec.displayName ||
-    user.value?.user.metadata.name ||
-    "Account"
+    user.value?.user.spec.displayName || user.value?.user.metadata.name || ""
   );
 });
 
@@ -23,7 +21,7 @@ const avatarSrc = computed(() => {
 });
 
 const avatarLabel = computed(() => {
-  if (isAnonymous.value) {
+  if (isAnonymous.value || !displayName.value) {
     return "?";
   }
 
@@ -54,7 +52,7 @@ onMounted(async () => {
       aria-hidden="true"
     ></span>
     <span class="user-button-text-skeleton" aria-hidden="true"></span>
-    <span class="sr-only">Loading user state</span>
+    <span class="sr-only"><slot name="loading" /></span>
   </div>
   <a
     href="/uc"
@@ -71,11 +69,14 @@ onMounted(async () => {
       />
       <span v-else>{{ avatarLabel }}</span>
     </span>
-    <span class="user-button-text">{{ displayName }}</span>
+    <span class="user-button-text">
+      <template v-if="displayName">{{ displayName }}</template>
+      <slot v-else name="account" />
+    </span>
   </a>
   <a v-else class="user-button-shell user-button-shell--link" href="/login">
     <span class="user-button-avatar" aria-hidden="true">{{ avatarLabel }}</span>
-    <span class="user-button-text">Login</span>
+    <span class="user-button-text"><slot name="login" /></span>
   </a>
 </template>
 
@@ -159,18 +160,6 @@ onMounted(async () => {
   width: 100%;
   height: 0.72rem;
   border-radius: 999px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @keyframes shimmer {

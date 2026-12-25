@@ -27,6 +27,22 @@ test("renders and escapes a paired Thymeleaf block", () => {
   );
 });
 
+test("keeps Halo 2.28 message, resource and Finder expressions through dev rewriting", () => {
+  const html = renderDialectElement({
+    tag: "th:block",
+    attributes: {
+      "th:with":
+        "cursor=${postFinder.cursor(_resourceReference.name, {sort: {'spec.publishTime,desc'}})}",
+      "th:text": "#{posts.count(${posts.total})}",
+    },
+    content: '<img th:src="${site.darkLogo}">',
+  });
+  assert.equal(
+    absolutizeDevUrls(html, "http://localhost:4321"),
+    `<th:block th:with="cursor=\${postFinder.cursor(_resourceReference.name, {sort: {'spec.publishTime,desc'}})}" th:text="#{posts.count(\${posts.total})}"><img th:src="\${site.darkLogo}"></th:block>`,
+  );
+});
+
 test("renders a self-closing Halo comment", () => {
   assert.equal(
     renderDialectElement({

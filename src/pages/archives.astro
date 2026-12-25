@@ -3,12 +3,8 @@ import { HaloBlock } from "@halo-sigs/astro-halo/components";
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout pageTitle="归档">
-  <Fragment slot="head">
-    <title th:text="|归档 - ${site.title}|"></title>
-  </Fragment>
-
-  <section class="archive-list" aria-label="Archive list">
+<Layout pageTitleKey="archives.title">
+  <section class="archive-list" th:attr="aria-label=#{archives.title}">
     <HaloBlock th:each="archive : ${archives.items}">
       <HaloBlock th:each="month : ${archive.months}">
         <div class="archive-group">
@@ -40,9 +36,11 @@ import Layout from "../layouts/Layout.astro";
       </HaloBlock>
     </HaloBlock>
 
-    <div th:if="${archives.total == 0}" class="archive-empty">
-      暂无文章。
-    </div>
+    <div
+      th:if="${archives.total == 0}"
+      class="archive-empty"
+      th:text="#{posts.empty}"
+    ></div>
   </section>
 
   <HaloBlock th:replace="~{fragments/pagination :: pagination(${archives})}" />

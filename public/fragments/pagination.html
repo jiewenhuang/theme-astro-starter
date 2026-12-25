@@ -2,14 +2,14 @@
   th:fragment="pagination(items)"
   th:if="${items.totalPages gt 1}"
   class="pagination"
-  aria-label="Pagination"
+  th:attr="aria-label=#{pagination.label}"
 >
   <a
     th:if="${items.hasPrevious()}"
     th:href="@{${items.prevUrl}}"
     class="pagination__prev"
   >
-    &larr; 较新
+    &larr; <span th:text="#{pagination.newer}"></span>
   </a>
   <span
     class="pagination__info"
@@ -20,6 +20,6 @@
     th:href="@{${items.nextUrl}}"
     class="pagination__next"
   >
-    较旧 &rarr;
+    <span th:text="#{pagination.older}"></span> &rarr;
   </a>
 </nav>

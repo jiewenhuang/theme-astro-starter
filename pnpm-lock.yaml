@@ -14,6 +14,9 @@ importers:
       '@halo-dev/api-client':
         specifier: ^2.28.0
         version: 2.28.0(axios@1.23.0(debug@4.4.3))
+      '@halo-dev/content-css':
+        specifier: ^2.28.0
+        version: 2.28.0
       '@halo-sigs/astro-halo':
         specifier: workspace:*
         version: link:packages/astro-halo
@@ -577,6 +580,9 @@ packages:
     resolution: {integrity: sha512-eDPGrovKA5eZ1WyN/d0pVb3dH1qunlsES1Y9Og0X3o8t+7pQnm0zrIvFicycObo1G3gb45v036aLsXySom6QOg==}
     peerDependencies:
       axios: ^1.16.0
+
+  '@halo-dev/content-css@2.28.0':
+    resolution: {integrity: sha512-mIe37x5AI0LVnKuZFxoCqte5hpdGcVKyEa8sJpEtIZScNRrA6S7Py2eLKwdGr1iZJhLGbng6VkpCcg4jjzABgw==}
 
   '@iconify-json/mingcute@1.2.10':
     resolution: {integrity: sha512-TK1iGbnEpR8vcM3VMbKxWT2V3+PN1EYorh0HV4V5Fi4mF+2i/PRG4IJi84Sdu2jIMAqeYghN1wiAUOu8R7EPCg==}
@@ -3564,6 +3570,8 @@ snapshots:
     dependencies:
       axios: 1.23.0(debug@4.4.3)
       qs: 6.17.2
+
+  '@halo-dev/content-css@2.28.0': {}
 
   '@iconify-json/mingcute@1.2.10':
     dependencies:

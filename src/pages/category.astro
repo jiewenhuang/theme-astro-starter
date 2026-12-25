@@ -11,15 +11,11 @@ import Layout from "../layouts/Layout.astro";
   <div class="page-heading">
     <h1 th:text="${category.spec.displayName}"></h1>
     <p class="page-meta">
-      <span th:text="|${posts.total} 篇文章|"></span>
+      <span th:text="${posts.total == 1} ? #{posts.one} : #{posts.count(${posts.total})}"></span>
     </p>
   </div>
 
   <HaloBlock th:replace="~{fragments/post-list}" />
-
-  <div th:if="${posts.total == 0}" class="feed-empty">
-    暂无文章。
-  </div>
 
   <HaloBlock th:replace="~{fragments/pagination :: pagination(${posts})}" />
 </Layout>

@@ -1,5 +1,6 @@
 declare namespace astroHTML.JSX {
   interface HTMLAttributes {
+    "th:attr"?: string;
     "th:each"?: string;
     "th:href"?: string;
     "th:text"?: string;

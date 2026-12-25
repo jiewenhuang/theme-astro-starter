@@ -68,7 +68,9 @@ URLs and WebSocket defaults. `haloOrigins` lists the allowed Halo origins.
   keep Docker bind mounts intact. A restart reconciles uncertain writes.
 - From the workspace root run `pnpm test` for unit tests and
   `pnpm test:integration` for a temporary Astro dev and build fixture. Run
-  `pnpm package` to build and validate the production ZIP.
+  `pnpm package` to build and validate the production ZIP. With Docker
+  available, `pnpm test:halo` also installs that ZIP in a disposable Halo
+  instance and checks the rendered pages, localized UI and post navigation.
 
 This private workspace package exports source files directly. Independent npm
 distribution would also need a compiled build and generated declarations.
