@@ -17,7 +17,9 @@ import Layout from "../layouts/Layout.astro";
 
   <HaloBlock th:replace="~{fragments/post-list}" />
 
-  <div th:if="${posts.total == 0}" class="feed-empty">暂无文章。</div>
+  <div th:if="${posts.total == 0}" class="feed-empty">
+    暂无文章。
+  </div>
 
   <nav
     th:if="${posts.totalPages gt 1}"
@@ -27,15 +29,20 @@ import Layout from "../layouts/Layout.astro";
     <a
       th:if="${posts.hasPrevious()}"
       th:href="@{${posts.prevUrl}}"
-      class="pagination__prev">&larr; 较新</a
+      class="pagination__prev"
     >
+      &larr; 较新
+    </a>
     <span
       class="pagination__info"
-      th:text="|${posts.page} / ${posts.totalPages}|"></span>
+      th:text="|${posts.page} / ${posts.totalPages}|"
+    ></span>
     <a
       th:if="${posts.hasNext()}"
       th:href="@{${posts.nextUrl}}"
-      class="pagination__next">较旧 &rarr;</a
+      class="pagination__next"
     >
+      较旧 &rarr;
+    </a>
   </nav>
 </Layout>

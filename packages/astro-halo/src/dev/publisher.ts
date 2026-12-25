@@ -184,7 +184,7 @@ export class AtomicFilePublisher {
     const writes = this.prepareWrites(kind, files);
     const nextEntries = new Map(this.entries);
 
-    for (const [file, entry] of [...nextEntries]) {
+    for (const [file, entry] of this.entries) {
       if (entry.kind === kind && !writes.has(file)) {
         nextEntries.delete(file);
       }

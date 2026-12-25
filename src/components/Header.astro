@@ -15,8 +15,7 @@ import UserButton from "./UserButton.vue";
         th:href="@{${menuItem.status.href}}"
         th:target="${menuItem.spec.target?.value}"
         th:text="${menuItem.status.displayName}"
-      >
-      </a>
+      ></a>
     </nav>
     <div class="header-actions">
       <ThemeSwitcher client:load />

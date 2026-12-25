@@ -13,10 +13,11 @@ import Layout from "../layouts/Layout.astro";
         class="taxonomy-list__link"
         th:href="@{${category.status.permalink}}"
         th:text="${category.spec.displayName}"
-      >
-      </a>
-      <span class="taxonomy-list__count" th:text="|${category.postCount} 篇|">
-      </span>
+      ></a>
+      <span
+        class="taxonomy-list__count"
+        th:text="|${category.postCount} 篇|"
+      ></span>
     </div>
   </nav>
 </Layout>

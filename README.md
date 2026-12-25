@@ -1,6 +1,6 @@
 # Theme Astro Starter
 
-面向 [Halo](https://www.halo.run/) 的主题脚手架：以 **Astro 7.1** 作为预渲染框架，将组件与页面编译为 HTML，交由 **Thymeleaf** 在运行时完成数据渲染。仓库同时包含 workspace PoC 包 `@halo-sigs/astro-halo`，用于桥接 Halo 方言元素和开发期模板物化。
+面向 [Halo](https://www.halo.run/) 的主题脚手架：以 **Astro 7** 作为预渲染框架，将组件与页面编译为 HTML，交由 **Thymeleaf** 在运行时完成数据渲染。仓库同时包含 workspace PoC 包 `@halo-sigs/astro-halo`，用于桥接 Halo 方言元素和开发期模板物化。
 
 官方主题开发指南：<https://docs.halo.run/developer-guide/theme/prepare>
 
@@ -26,7 +26,7 @@ Astro 的特点恰好弥补了这一短板：
 | 类别    | 说明                                                                                                                                              |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 运行时  | Halo 使用 **Thymeleaf** 渲染主题；模板变量与 Finder API 随 Halo 版本演进，请以[官方文档](https://docs.halo.run/developer-guide/theme/prepare)为准 |
-| 预渲染  | **Astro 7.1.6**，将 `src/` 下的页面与组件编译为 `templates/` 下的 HTML                                                                            |
+| 预渲染  | **Astro 7.5.3**，将 `src/` 下的页面与组件编译为 `templates/` 下的 HTML                                                                            |
 | UI 框架 | **Vue 3**（通过 `@astrojs/vue` 集成，用于编写 Island 组件）                                                                                       |
 | 语言    | TypeScript（Astro 组件 frontmatter 支持）                                                                                                         |
 | 包管理  | **pnpm workspace**                                                                                                                                |
@@ -86,7 +86,7 @@ src/pages/index.astro        →   templates/index.html  →   Thymeleaf 注入�
 
 ## Halo 方言元素
 
-普通 `th:*` 属性仍然直接写在 HTML/Astro 元素上；带冒号的元素通过 Integration 组件生成，规避 Astro 7.1 对 `<th:block>`、`<halo:comment>` 等源码语法的解析问题：
+普通 `th:*` 属性仍然直接写在 HTML/Astro 元素上；带冒号的元素通过 Integration 组件生成，规避 Astro 对 `<th:block>`、`<halo:comment>` 等源码语法的解析问题：
 
 ```astro
 ---
@@ -134,7 +134,7 @@ pnpm install
 pnpm dev
 ```
 
-根目录是 pnpm workspace，主题依赖本地 `packages/astro-halo`。当前要求 Node.js `>=22.12.0`，安装后可直接运行 `pnpm dev`，不再依赖 nodemon 或反复执行完整生产构建。
+根目录是 pnpm workspace，主题依赖本地 `packages/astro-halo`。当前要求 Node.js `>=22.23.4`，安装后可直接运行 `pnpm dev`，不再依赖 nodemon 或反复执行完整生产构建。
 
 开发配置位于 `astro.config.mjs`：
 
@@ -157,7 +157,7 @@ haloIntegration({
 - Astro 页面、布局、服务端 TypeScript/JSON 和 SSR Vue 依赖通过 Vite SSR Module Graph 判断是否需要物化；CSS 与纯客户端模块继续走 Vite HMR。
 - `public/` 的 add/change/unlink 只同步对应文件，不重新渲染所有页面，也不复制其他图片或字体。
 
-Astro 7.1 提供 `astro dev --ignore-lock`，仅在确实需要并行启动第二个开发服务器时使用；常规开发保持一个实例即可。
+Astro 提供 `astro dev --ignore-lock`，仅在确实需要并行启动第二个开发服务器时使用；常规开发保持一个实例即可。
 
 ### 使用已有的 Halo 环境
 
@@ -229,13 +229,20 @@ pnpm build
 
 ## 其他脚本
 
-| 命令          | 作用                                      |
-| ------------- | ----------------------------------------- |
-| `pnpm dev`    | 启动 Astro dev 和 Halo 模板物化           |
-| `pnpm build`  | 生成可发布的生产模板                      |
-| `pnpm check`  | 执行 Astro/TypeScript 诊断                |
-| `pnpm test`   | 运行 `@halo-sigs/astro-halo` 单元测试     |
-| `pnpm format` | 使用 Prettier 格式化 workspace 中所有文件 |
+| 命令             | 作用                                               |
+| ---------------- | -------------------------------------------------- |
+| `pnpm dev`       | 启动 Astro dev 和 Halo 模板物化                    |
+| `pnpm build`     | 生成可发布的生产模板                               |
+| `pnpm check`     | 执行 Astro/TypeScript 诊断                         |
+| `pnpm test`      | 运行 `@halo-sigs/astro-halo` 单元测试              |
+| `pnpm lint`      | 使用 Oxlint 检查代码，发现警告或错误时返回非零状态 |
+| `pnpm lint:fix`  | 自动修复 Oxlint 可安全修复的问题                   |
+| `pnpm fmt`       | 使用 Oxfmt 格式化代码，也可沿用 `pnpm format`      |
+| `pnpm fmt:check` | 检查格式，不修改文件                               |
+
+[Oxfmt 原生支持 Astro 和 Vue](https://oxc.rs/docs/guide/usage/formatter/language-support)。Oxlint 检查 Astro 的 frontmatter 和 `<script>`，也检查 Vue 的脚本。[Oxlint 暂不检查模板标记](https://oxc.rs/compatibility)，请同时运行 `pnpm check` 获取 Astro 和 TypeScript 诊断。Oxlint 和 Oxfmt 都跳过生成目录 `.astro/`、`templates/` 和 Halo 数据目录 `workplace/`。
+
+VS Code 用户可安装工作区推荐的 Astro 和 Oxc 扩展。项目已将 Oxc 设为默认格式化工具。
 
 ## 注意事项
 

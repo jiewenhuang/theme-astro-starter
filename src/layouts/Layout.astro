@@ -35,13 +35,11 @@ const hasHeading = Boolean(pageTitle);
     <Header />
     <main class="layout-main">
       <article class="page-shell">
-        {
-          hasHeading && (
-            <header class="page-heading">
-              {pageTitle && <h1>{pageTitle}</h1>}
-            </header>
-          )
-        }
+        {hasHeading && (
+          <header class="page-heading">
+            {pageTitle && <h1>{pageTitle}</h1>}
+          </header>
+        )}
         <div class:list={["page-content", contentClass]}>
           <slot />
         </div>

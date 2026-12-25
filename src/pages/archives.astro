@@ -15,8 +15,7 @@ import Layout from "../layouts/Layout.astro";
           <h2
             class="archive-group__year"
             th:text="|${archive.year} · ${month.month}|"
-          >
-          </h2>
+          ></h2>
           <ul class="archive-group__items">
             <li th:each="post : ${month.posts}" class="archive-entry">
               <span
@@ -27,13 +26,13 @@ import Layout from "../layouts/Layout.astro";
                 <h3 class="archive-entry__title">
                   <a
                     th:href="@{${post.status.permalink}}"
-                    th:text="${post.spec.title}"></a>
+                    th:text="${post.spec.title}"
+                  ></a>
                 </h3>
                 <p
                   class="archive-entry__summary"
                   th:text="${post.status.excerpt}"
-                >
-                </p>
+                ></p>
               </div>
             </li>
           </ul>
@@ -41,7 +40,9 @@ import Layout from "../layouts/Layout.astro";
       </HaloBlock>
     </HaloBlock>
 
-    <div th:if="${archives.total == 0}" class="archive-empty">暂无文章。</div>
+    <div th:if="${archives.total == 0}" class="archive-empty">
+      暂无文章。
+    </div>
   </section>
 
   <nav
@@ -52,15 +53,20 @@ import Layout from "../layouts/Layout.astro";
     <a
       th:if="${archives.hasPrevious()}"
       th:href="@{${archives.prevUrl}}"
-      class="pagination__prev">&larr; 较新</a
+      class="pagination__prev"
     >
+      &larr; 较新
+    </a>
     <span
       class="pagination__info"
-      th:text="|${archives.page} / ${archives.totalPages}|"></span>
+      th:text="|${archives.page} / ${archives.totalPages}|"
+    ></span>
     <a
       th:if="${archives.hasNext()}"
       th:href="@{${archives.nextUrl}}"
-      class="pagination__next">较旧 &rarr;</a
+      class="pagination__next"
     >
+      较旧 &rarr;
+    </a>
   </nav>
 </Layout>

@@ -242,15 +242,13 @@ export class TemplateMaterializer {
   }
 
   createVitePlugin(): Plugin {
-    const materializer = this;
-
     return {
       name: "astro-halo:materializer",
       enforce: "pre",
       hotUpdate: {
         order: "pre",
-        handler(options: HotUpdateOptions) {
-          if (materializer.handleHotUpdate(options)) {
+        handler: (options: HotUpdateOptions) => {
+          if (this.handleHotUpdate(options)) {
             // Vite 8's public hook contract: suppress the default update until
             // the generated Halo files have been published successfully.
             return [];
@@ -641,9 +639,7 @@ export class TemplateMaterializer {
   private async renderRoutes(
     signal: AbortSignal,
   ): Promise<Array<{ pathname: string; html: string }>> {
-    const results = new Array<{ pathname: string; html: string }>(
-      this.routes.length,
-    );
+    const results: Array<{ pathname: string; html: string }> = [];
     let nextIndex = 0;
     let firstError: unknown;
     const failed = new AbortController();

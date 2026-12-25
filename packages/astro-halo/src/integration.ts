@@ -125,7 +125,7 @@ export function mergeWebSocketOptions(
   };
   return {
     ...defaults,
-    ...(existing ?? {}),
+    ...existing,
   };
 }
 
